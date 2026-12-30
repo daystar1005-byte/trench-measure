@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>트렌치커버 배치 후 치수·1m 분할 입력기</title>
   <style>
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; padding: 12px; font-family: 'Malgun Gothic', sans-serif; background: #f4f6f9; color: #1e293b; }
     .toolbar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
@@ -159,14 +159,97 @@
       return { l, w, rad, eff, ex: b.x + Math.cos(rad) * l, ey: b.y + Math.sin(rad) * l };
     }
 
+    function drawWidthDim(b, geom) {
+      const { l, w, rad, ex, ey } = geom;
+      const nx = -Math.sin(rad);
+      const ny = Math.cos(rad);
+      const halfW = w / 2;
+
+      // 시작점(또는 끝점) 쪽에 폭 W 치수선 표시
+      const anchorX = b.x;
+      const anchorY = b.y;
+      const p1x = anchorX - nx * halfW;
+      const p1y = anchorY - ny * halfW;
+      const p2x = anchorX + nx * halfW;
+      const p2y = anchorY + ny * halfW;
+
+      const offsetDist = 18;
+      const d1x = p1x - Math.cos(rad) * offsetDist;
+      const d1y = p1y - Math.sin(rad) * offsetDist;
+      const d2x = p2x - Math.cos(rad) * offsetDist;
+      const d2y = p2y - Math.sin(rad) * offsetDist;
+
+      ctx.save();
+      ctx.strokeStyle = '#0f766e';
+      ctx.fillStyle = '#0f766e';
+      ctx.lineWidth = 1.5;
+
+      // 보조선
+      ctx.beginPath();
+      ctx.moveTo(p1x, p1y);
+      ctx.lineTo(d1x, d1y);
+      ctx.moveTo(p2x, p2y);
+      ctx.lineTo(d2x, d2y);
+      // 폭 치수선
+      ctx.moveTo(d1x, d1y);
+      ctx.lineTo(d2x, d2y);
+      ctx.stroke();
+
+      // 양끝 틱 마크
+      const tx = -Math.cos(rad) * 4;
+      const ty = -Math.sin(rad) * 4;
+      ctx.beginPath();
+      ctx.moveTo(d1x - nx * 4, d1y - ny * 4);
+      ctx.lineTo(d1x + nx * 4, d1y + ny * 4);
+      ctx.moveTo(d2x - nx * 4, d2y - ny * 4);
+      ctx.lineTo(d2x + nx * 4, d2y + ny * 4);
+      ctx.stroke();
+
+      // 폭 라벨 박스 (캔버스 경계 내 클램프)
+      const label = `W ${widthMm}`;
+      ctx.font = 'bold 11px "Malgun Gothic", sans-serif';
+      const tw = ctx.measureText(label).width;
+      const midX = (d1x + d2x) / 2 - Math.cos(rad) * 14;
+      const midY = (d1y + d2y) / 2 - Math.sin(rad) * 14;
+      const cx = Math.max(tw / 2 + 8, Math.min(canvas.width - tw / 2 - 8, midX));
+      const cy = Math.max(14, Math.min(canvas.height - 14, midY));
+
+      ctx.fillStyle = 'rgba(240, 253, 250, 0.96)';
+      ctx.fillRect(cx - tw / 2 - 4, cy - 8, tw + 8, 16);
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx - tw / 2 - 4, cy - 8, tw + 8, 16);
+
+      ctx.fillStyle = '#115e59';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx, cy);
+
+      // 끝점 쪽에도 짧은 길이 참고용 좌표 유지
+      void tx; void ty; void ex; void ey; void l;
+      ctx.restore();
+    }
+
     function drawCanvas() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.strokeStyle = '#f1f5f9';
       for (let x = 0; x < canvas.width; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
       for (let y = 0; y < canvas.height; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
 
+      // 좌상단 공통 규격 배지 (PNG 저장 시 항상 폭 W 명시)
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(12, 12, 230, 28);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`공통 폭 W: ${widthMm} mm  |  단위: ${unitMm} mm`, 20, 26);
+      ctx.restore();
+
       bars.forEach((b, i) => {
-        const { l, w, rad, eff, ex, ey } = barGeom(b);
+        const geom = barGeom(b);
+        const { l, w, rad, eff, ex, ey } = geom;
         const chunks = splitTrench(eff, unitMm, splitMode);
 
         ctx.save();
@@ -214,8 +297,12 @@
 
         ctx.restore();
 
-        // 캔버스 절대 좌표 기준 라벨 배치 (화면 밖 잘림 및 막대 겹침 방지)
-        const labelText = `#${i + 1} 실측 ${b.len} / 제작 ${eff}`;
+        // 막대별 폭 W 치수선
+        drawWidthDim(b, geom);
+
+        // 캔버스 절대 좌표 기준 라벨 배치 (폭 W 포함)
+        const isVertical = Math.abs(Math.sin(rad)) > 0.7;
+        const labelText = `#${i + 1} W${widthMm} / 실측 ${b.len} / 제작 ${eff}`;
         ctx.save();
         ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
         const textW = ctx.measureText(labelText).width;
@@ -236,19 +323,19 @@
             lx = midX + w / 2 + 10;
           }
           ctx.textBaseline = 'middle';
-          ly = Math.max(16, Math.min(canvas.height - 16, midY));
+          ly = Math.max(24, Math.min(canvas.height - 16, midY));
         } else {
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           lx = Math.max(textW / 2 + padX, Math.min(canvas.width - textW / 2 - padX, midX));
           ly = midY - w / 2 - 14;
-          if (ly < 14) ly = midY + w / 2 + 14;
+          if (ly < 46) ly = midY + w / 2 + 16;
         }
 
         let bx = lx - textW / 2 - 4;
         if (ctx.textAlign === 'right') bx = lx - textW - 4;
         if (ctx.textAlign === 'left') bx = lx - 4;
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillStyle = 'rgba(255,255,255,0.94)';
         ctx.fillRect(bx, ly - 9, textW + 8, 18);
 
         ctx.fillStyle = '#1e3a8a';
@@ -273,11 +360,11 @@
         totalPieces += chunks.length;
         totalEff += eff;
         const noteText = deductMm === 0
-          ? `계산: 실측 ${b.len} = 제작 ${eff}mm (B방식)`
-          : `계산: 실측 ${b.len} - ${deductMm} = 제작 ${eff}mm (A방식 차감)`;
+          ? `계산: W ${widthMm}mm, 실측 ${b.len} = 제작 ${eff}mm (B방식)`
+          : `계산: W ${widthMm}mm, 실측 ${b.len} - ${deductMm} = 제작 ${eff}mm (A방식 차감)`;
         return `
           <div class="seg-card ${i === selected ? 'active' : ''}" onclick="selectBar(${i})">
-            <div class="seg-top"><span>#${i + 1}단 (${b.angle}°)</span><span>${chunks.length}매</span></div>
+            <div class="seg-top"><span>#${i + 1}단 (${b.angle}°, W${widthMm})</span><span>${chunks.length}매</span></div>
             <div class="seg-grid">
               <input type="number" value="${b.len}" step="10" min="100" onchange="updateLen(${i}, this.value)" onclick="event.stopPropagation()" />
               <select onchange="updateDeduct(${i}, this.value)" onclick="event.stopPropagation()">
@@ -293,6 +380,7 @@
       }).join('');
 
       summary.innerHTML = `
+        <span><strong>폭 W:</strong> ${widthMm} mm</span>
         <span><strong>단 수:</strong> ${bars.length}개</span>
         <span><strong>총 제작길이:</strong> ${totalEff.toLocaleString()} mm</span>
         <span><strong>총 커버 매수:</strong> ${totalPieces}매</span>
@@ -320,7 +408,7 @@
     };
     window.savePng = () => {
       const a = document.createElement('a');
-      a.download = 'trench-split-plan.png';
+      a.download = `trench-split-plan-W${widthMm}.png`;
       a.href = canvas.toDataURL('image/png');
       a.click();
     };
