@@ -27,8 +27,9 @@
     .seg-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 8px; background: #f8fafc; cursor: pointer; }
     .seg-card.active { border-color: #1c7ed6; background: #eef6ff; }
     .seg-top { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
-    .seg-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 6px; }
-    .seg-grid input, .seg-grid select { width: 100%; }
+    .seg-row { display: flex; align-items: center; gap: 8px; }
+    .seg-row input { width: 120px; }
+    .seg-badge { font-size: 11px; color: #115e59; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 5px; padding: 4px 7px; font-weight: 600; }
     .calc-note { margin-top: 6px; font-size: 11px; color: #475569; }
     .pieces { margin-top: 4px; font-size: 12px; color: #0f172a; background: #fff; border: 1px dashed #94a3b8; border-radius: 6px; padding: 6px 8px; word-break: break-all; }
     .summary { margin-top: 8px; font-size: 13px; padding: 10px 12px; background: #f1f5f9; border-radius: 6px; display: flex; flex-wrap: wrap; gap: 14px; }
@@ -69,7 +70,7 @@
       <div class="summary" id="summary"></div>
     </div>
     <div class="panel">
-      <div style="font-size:14px; font-weight:700; color:#1a3b5d; margin-bottom:8px;">2. 각 단 치수 입력 & 분할 결과</div>
+      <div style="font-size:14px; font-weight:700; color:#1a3b5d; margin-bottom:8px;">2. 각 단 치수 입력 & 분할 결과 (B방식)</div>
       <div id="segList"></div>
     </div>
   </div>
@@ -91,9 +92,10 @@
     let dragMode = null;
     let dragOffset = { x: 0, y: 0 };
 
+    // B방식 고정: 실측 그대로 사용(차감 없음)
     let bars = [
-      { x: 100, y: 120, len: 6000, angle: 0, joinDeduct: 0 },
-      { x: 820, y: 120, len: 2350, angle: 90, joinDeduct: 0 }
+      { x: 100, y: 120, len: 6000, angle: 0 },
+      { x: 820, y: 120, len: 2350, angle: 90 }
     ];
 
     function getUiScale() {
@@ -104,29 +106,29 @@
 
     function applyPreset(type) {
       if (type === 'I') {
-        bars = [{ x: 140, y: 220, len: 6000, angle: 0, joinDeduct: 0 }];
+        bars = [{ x: 140, y: 220, len: 6000, angle: 0 }];
       } else if (type === 'L') {
         bars = [
-          { x: 100, y: 120, len: 6000, angle: 0, joinDeduct: 0 },
-          { x: 820, y: 120, len: 2350, angle: 90, joinDeduct: 0 }
+          { x: 100, y: 120, len: 6000, angle: 0 },
+          { x: 820, y: 120, len: 2350, angle: 90 }
         ];
       } else if (type === 'T') {
         bars = [
-          { x: 240, y: 140, len: 4000, angle: 0, joinDeduct: 0 },
-          { x: 480, y: 155, len: 2200, angle: 90, joinDeduct: 0 }
+          { x: 240, y: 140, len: 4000, angle: 0 },
+          { x: 480, y: 155, len: 2200, angle: 90 }
         ];
       } else if (type === 'U') {
         bars = [
-          { x: 200, y: 130, len: 3000, angle: 0, joinDeduct: 0 },
-          { x: 560, y: 130, len: 2200, angle: 90, joinDeduct: 0 },
-          { x: 560, y: 394, len: 3000, angle: 180, joinDeduct: 0 }
+          { x: 200, y: 130, len: 3000, angle: 0 },
+          { x: 560, y: 130, len: 2200, angle: 90 },
+          { x: 560, y: 394, len: 3000, angle: 180 }
         ];
       } else if (type === 'BOX') {
         bars = [
-          { x: 240, y: 130, len: 2500, angle: 0, joinDeduct: 0 },
-          { x: 540, y: 130, len: 2000, angle: 90, joinDeduct: 0 },
-          { x: 540, y: 370, len: 2500, angle: 180, joinDeduct: 0 },
-          { x: 240, y: 370, len: 2000, angle: -90, joinDeduct: 0 }
+          { x: 240, y: 130, len: 2500, angle: 0 },
+          { x: 540, y: 130, len: 2000, angle: 90 },
+          { x: 540, y: 370, len: 2500, angle: 180 },
+          { x: 240, y: 370, len: 2000, angle: -90 }
         ];
       }
       selected = 0;
@@ -134,7 +136,7 @@
     }
 
     function effectiveLen(bar) {
-      return Math.max(100, bar.len - bar.joinDeduct * widthMm);
+      return Math.max(100, bar.len);
     }
 
     function splitTrench(totalMm, unit = 1000, mode = 'balance', minTail = 300) {
@@ -239,7 +241,7 @@
       for (let y = 0; y < canvas.height; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
 
       const badgeFont = Math.round(13 * s);
-      const badgeText = `공통 폭 W: ${widthMm} mm  |  단위: ${unitMm} mm`;
+      const badgeText = `B방식 | 공통 폭 W: ${widthMm} mm | 단위: ${unitMm} mm`;
       ctx.save();
       ctx.font = `bold ${badgeFont}px "Malgun Gothic", sans-serif`;
       const badgeW = ctx.measureText(badgeText).width + 24;
@@ -309,7 +311,7 @@
         drawWidthDim(b, geom, s);
 
         const labelFont = Math.round(12.5 * s);
-        const labelText = `#${i + 1} W${widthMm} / 실측 ${b.len} / 제작 ${eff}`;
+        const labelText = `#${i + 1} W${widthMm} / 제작 ${eff}`;
         ctx.save();
         ctx.font = `bold ${labelFont}px "Malgun Gothic", sans-serif`;
         const textW = ctx.measureText(labelText).width;
@@ -364,32 +366,25 @@
       let totalEff = 0;
 
       segList.innerHTML = bars.map((b, i) => {
-        const deductMm = b.joinDeduct * widthMm;
         const eff = effectiveLen(b);
         const chunks = splitTrench(eff, unitMm, splitMode);
         totalPieces += chunks.length;
         totalEff += eff;
-        const noteText = deductMm === 0
-          ? `계산: W ${widthMm}mm, 실측 ${b.len} = 제작 ${eff}mm (B방식)`
-          : `계산: W ${widthMm}mm, 실측 ${b.len} - ${deductMm} = 제작 ${eff}mm (A방식 차감)`;
         return `
           <div class="seg-card ${i === selected ? 'active' : ''}" onclick="selectBar(${i})">
             <div class="seg-top"><span>#${i + 1}단 (${b.angle}°, W${widthMm})</span><span>${chunks.length}매</span></div>
-            <div class="seg-grid">
+            <div class="seg-row">
               <input type="number" value="${b.len}" step="10" min="100" onchange="updateLen(${i}, this.value)" onclick="event.stopPropagation()" />
-              <select onchange="updateDeduct(${i}, this.value)" onclick="event.stopPropagation()">
-                <option value="0" ${b.joinDeduct === 0 ? 'selected' : ''}>B방식: 그대로(차감없음)</option>
-                <option value="1" ${b.joinDeduct === 1 ? 'selected' : ''}>A방식: -1W 차감</option>
-                <option value="2" ${b.joinDeduct === 2 ? 'selected' : ''}>A방식: -2W 차감</option>
-              </select>
+              <span class="seg-badge">B방식: 차감없음</span>
             </div>
-            <div class="calc-note">${noteText}</div>
+            <div class="calc-note">제작길이: ${eff} mm (실측 그대로)</div>
             <div class="pieces">${chunks.join(' + ')} (합 ${chunks.reduce((a, v) => a + v, 0)}mm)</div>
           </div>
         `;
       }).join('');
 
       summary.innerHTML = `
+        <span><strong>방식:</strong> B방식(차감없음)</span>
         <span><strong>폭 W:</strong> ${widthMm} mm</span>
         <span><strong>단 수:</strong> ${bars.length}개</span>
         <span><strong>총 제작길이:</strong> ${totalEff.toLocaleString()} mm</span>
@@ -401,11 +396,10 @@
 
     window.selectBar = i => { selected = i; renderAll(); };
     window.updateLen = (i, v) => { bars[i].len = Math.max(100, Number(v) || 100); renderAll(); };
-    window.updateDeduct = (i, v) => { bars[i].joinDeduct = Number(v) || 0; renderAll(); };
 
     window.addBar = () => {
       const { ex, ey } = barGeom(bars[bars.length - 1]);
-      bars.push({ x: Math.round(ex), y: Math.round(ey), len: 2000, angle: 90, joinDeduct: 0 });
+      bars.push({ x: Math.round(ex), y: Math.round(ey), len: 2000, angle: 90 });
       selected = bars.length - 1;
       renderAll();
     };
@@ -418,7 +412,7 @@
     };
     window.savePng = () => {
       const a = document.createElement('a');
-      a.download = `trench-split-plan-W${widthMm}.png`;
+      a.download = `trench-split-plan-B-W${widthMm}.png`;
       a.href = canvas.toDataURL('image/png');
       a.click();
     };
