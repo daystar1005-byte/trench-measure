@@ -86,7 +86,6 @@
     let dragMode = null;
     let dragOffset = { x: 0, y: 0 };
 
-    // B방식 실측 기준: 이미 폭을 빼고 잰 값이므로 기본 joinDeduct = 0
     let bars = [
       { x: 100, y: 120, len: 6000, angle: 0, joinDeduct: 0 },
       { x: 820, y: 120, len: 2350, angle: 90, joinDeduct: 0 }
@@ -160,61 +159,48 @@
     }
 
     function drawWidthDim(b, geom) {
-      const { l, w, rad, ex, ey } = geom;
+      const { w, rad } = geom;
       const nx = -Math.sin(rad);
       const ny = Math.cos(rad);
       const halfW = w / 2;
 
-      // 시작점(또는 끝점) 쪽에 폭 W 치수선 표시
-      const anchorX = b.x;
-      const anchorY = b.y;
-      const p1x = anchorX - nx * halfW;
-      const p1y = anchorY - ny * halfW;
-      const p2x = anchorX + nx * halfW;
-      const p2y = anchorY + ny * halfW;
+      const p1x = b.x - nx * halfW;
+      const p1y = b.y - ny * halfW;
+      const p2x = b.x + nx * halfW;
+      const p2y = b.y + ny * halfW;
 
-      const offsetDist = 18;
-      const d1x = p1x - Math.cos(rad) * offsetDist;
-      const d1y = p1y - Math.sin(rad) * offsetDist;
-      const d2x = p2x - Math.cos(rad) * offsetDist;
-      const d2y = p2y - Math.sin(rad) * offsetDist;
+      const dirX = Math.cos(rad);
+      const dirY = Math.sin(rad);
+      const offsetDist = 16;
+
+      const d1x = p1x - dirX * offsetDist;
+      const d1y = p1y - dirY * offsetDist;
+      const d2x = p2x - dirX * offsetDist;
+      const d2y = p2y - dirY * offsetDist;
 
       ctx.save();
       ctx.strokeStyle = '#0f766e';
       ctx.fillStyle = '#0f766e';
       ctx.lineWidth = 1.5;
 
-      // 보조선
       ctx.beginPath();
       ctx.moveTo(p1x, p1y);
       ctx.lineTo(d1x, d1y);
       ctx.moveTo(p2x, p2y);
       ctx.lineTo(d2x, d2y);
-      // 폭 치수선
       ctx.moveTo(d1x, d1y);
       ctx.lineTo(d2x, d2y);
       ctx.stroke();
 
-      // 양끝 틱 마크
-      const tx = -Math.cos(rad) * 4;
-      const ty = -Math.sin(rad) * 4;
-      ctx.beginPath();
-      ctx.moveTo(d1x - nx * 4, d1y - ny * 4);
-      ctx.lineTo(d1x + nx * 4, d1y + ny * 4);
-      ctx.moveTo(d2x - nx * 4, d2y - ny * 4);
-      ctx.lineTo(d2x + nx * 4, d2y + ny * 4);
-      ctx.stroke();
-
-      // 폭 라벨 박스 (캔버스 경계 내 클램프)
       const label = `W ${widthMm}`;
       ctx.font = 'bold 11px "Malgun Gothic", sans-serif';
       const tw = ctx.measureText(label).width;
-      const midX = (d1x + d2x) / 2 - Math.cos(rad) * 14;
-      const midY = (d1y + d2y) / 2 - Math.sin(rad) * 14;
-      const cx = Math.max(tw / 2 + 8, Math.min(canvas.width - tw / 2 - 8, midX));
-      const cy = Math.max(14, Math.min(canvas.height - 14, midY));
+      const midX = (d1x + d2x) / 2 - dirX * 16;
+      const midY = (d1y + d2y) / 2 - dirY * 16;
+      const cx = Math.max(tw / 2 + 10, Math.min(canvas.width - tw / 2 - 10, midX));
+      const cy = Math.max(54, Math.min(canvas.height - 16, midY));
 
-      ctx.fillStyle = 'rgba(240, 253, 250, 0.96)';
+      ctx.fillStyle = '#f0fdfa';
       ctx.fillRect(cx - tw / 2 - 4, cy - 8, tw + 8, 16);
       ctx.strokeStyle = '#0f766e';
       ctx.lineWidth = 1;
@@ -224,9 +210,6 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(label, cx, cy);
-
-      // 끝점 쪽에도 짧은 길이 참고용 좌표 유지
-      void tx; void ty; void ex; void ey; void l;
       ctx.restore();
     }
 
@@ -236,10 +219,10 @@
       for (let x = 0; x < canvas.width; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
       for (let y = 0; y < canvas.height; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
 
-      // 좌상단 공통 규격 배지 (PNG 저장 시 항상 폭 W 명시)
+      // 좌상단 폭 W 요약 배지 (PNG 저장 포함)
       ctx.save();
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(12, 12, 230, 28);
+      ctx.fillRect(12, 12, 248, 28);
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left';
@@ -251,6 +234,7 @@
         const geom = barGeom(b);
         const { l, w, rad, eff, ex, ey } = geom;
         const chunks = splitTrench(eff, unitMm, splitMode);
+        const isVertical = Math.abs(Math.sin(rad)) > 0.7;
 
         ctx.save();
         ctx.translate(b.x, b.y);
@@ -263,8 +247,6 @@
         ctx.strokeRect(0, -w / 2, l, w);
 
         let acc = 0;
-        const isVertical = Math.abs(Math.sin(rad)) > 0.7;
-
         for (let c = 0; c < chunks.length; c++) {
           const chunkMm = chunks[c];
           const startPx = (acc / eff) * l;
@@ -294,20 +276,15 @@
           ctx.fillText(`${chunkMm}`, 0, 0);
           ctx.restore();
         }
-
         ctx.restore();
 
-        // 막대별 폭 W 치수선
         drawWidthDim(b, geom);
 
-        // 캔버스 절대 좌표 기준 라벨 배치 (폭 W 포함)
-        const isVertical = Math.abs(Math.sin(rad)) > 0.7;
         const labelText = `#${i + 1} W${widthMm} / 실측 ${b.len} / 제작 ${eff}`;
         ctx.save();
         ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
         const textW = ctx.measureText(labelText).width;
         const padX = 8;
-
         const midX = (b.x + ex) / 2;
         const midY = (b.y + ey) / 2;
 
@@ -323,26 +300,25 @@
             lx = midX + w / 2 + 10;
           }
           ctx.textBaseline = 'middle';
-          ly = Math.max(24, Math.min(canvas.height - 16, midY));
+          ly = Math.max(54, Math.min(canvas.height - 16, midY));
         } else {
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           lx = Math.max(textW / 2 + padX, Math.min(canvas.width - textW / 2 - padX, midX));
           ly = midY - w / 2 - 14;
-          if (ly < 46) ly = midY + w / 2 + 16;
+          if (ly < 54) ly = midY + w / 2 + 16;
         }
 
         let bx = lx - textW / 2 - 4;
         if (ctx.textAlign === 'right') bx = lx - textW - 4;
         if (ctx.textAlign === 'left') bx = lx - 4;
-        ctx.fillStyle = 'rgba(255,255,255,0.94)';
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
         ctx.fillRect(bx, ly - 9, textW + 8, 18);
 
         ctx.fillStyle = '#1e3a8a';
         ctx.fillText(labelText, lx, ly);
         ctx.restore();
 
-        // 끝점 회전 핸들
         ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2);
         ctx.fillStyle = i === selected ? '#1c7ed6' : '#475569';
         ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
