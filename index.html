@@ -44,6 +44,7 @@
     <strong>1. 모양 배치</strong>
     <button type="button" class="sub" onclick="applyPreset('I')">일자형</button>
     <button type="button" class="sub" onclick="applyPreset('L')">ㄱ자형</button>
+    <button type="button" class="sub" onclick="applyPreset('T')">T자형</button>
     <button type="button" class="sub" onclick="applyPreset('U')">ㄷ자형</button>
     <button type="button" class="sub" onclick="applyPreset('BOX')">ㅁ자형</button>
     <button type="button" onclick="addBar()">+ 막대 추가</button>
@@ -108,6 +109,11 @@
         bars = [
           { x: 100, y: 120, len: 6000, angle: 0, joinDeduct: 0 },
           { x: 820, y: 120, len: 2350, angle: 90, joinDeduct: 0 }
+        ];
+      } else if (type === 'T') {
+        bars = [
+          { x: 240, y: 140, len: 4000, angle: 0, joinDeduct: 0 },
+          { x: 480, y: 155, len: 2200, angle: 90, joinDeduct: 0 }
         ];
       } else if (type === 'U') {
         bars = [
@@ -232,7 +238,6 @@
       for (let x = 0; x < canvas.width; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
       for (let y = 0; y < canvas.height; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
 
-      // 좌상단 폭 W 요약 배지
       const badgeFont = Math.round(13 * s);
       const badgeText = `공통 폭 W: ${widthMm} mm  |  단위: ${unitMm} mm`;
       ctx.save();
