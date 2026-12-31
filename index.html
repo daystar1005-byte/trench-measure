@@ -27,10 +27,9 @@
     .seg-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 8px; background: #f8fafc; cursor: pointer; }
     .seg-card.active { border-color: #1c7ed6; background: #eef6ff; }
     .seg-top { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
-    .seg-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+    .seg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: center; }
     .seg-row input { width: 100%; }
     .mini-lbl { font-size: 10px; color: #475569; font-weight: 600; display: block; margin-bottom: 2px; }
-    .seg-badge { font-size: 11px; color: #115e59; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 5px; padding: 6px 7px; font-weight: 600; white-space: nowrap; }
     .calc-note { margin-top: 6px; font-size: 11px; color: #475569; }
     .pieces { margin-top: 4px; font-size: 12px; color: #0f172a; background: #fff; border: 1px dashed #94a3b8; border-radius: 6px; padding: 6px 8px; word-break: break-all; }
     .summary { margin-top: 8px; font-size: 13px; padding: 10px 12px; background: #f1f5f9; border-radius: 6px; display: flex; flex-wrap: wrap; gap: 14px; }
@@ -71,7 +70,7 @@
       <div class="summary" id="summary"></div>
     </div>
     <div class="panel">
-      <div style="font-size:14px; font-weight:700; color:#1a3b5d; margin-bottom:8px;">2. 각 단 치수 입력 & 분할 결과 (B방식)</div>
+      <div style="font-size:14px; font-weight:700; color:#1a3b5d; margin-bottom:8px;">2. 각 단 치수 입력 &amp; 분할 결과</div>
       <div id="segList"></div>
     </div>
   </div>
@@ -93,7 +92,6 @@
     let dragMode = null;
     let dragOffset = { x: 0, y: 0 };
 
-    // B방식 고정: 실측 그대로 사용(차감 없음), 단별 가로폭 w 포함
     let bars = [
       { x: 100, y: 120, len: 6000, w: 250, angle: 0 },
       { x: 820, y: 120, len: 2350, w: 250, angle: 90 }
@@ -249,7 +247,7 @@
 
       const widthSummary = bars.map((b, idx) => `#${idx + 1}:${barWidth(b)}`).join(' ');
       const badgeFont = Math.round(13 * s);
-      const badgeText = `B방식 | 기본단위: ${unitMm} mm | 단별 폭(mm): ${widthSummary}`;
+      const badgeText = `기본단위: ${unitMm} mm | 단별 폭(mm): ${widthSummary}`;
       ctx.save();
       ctx.font = `bold ${badgeFont}px "Malgun Gothic", sans-serif`;
       const badgeW = Math.min(canvas.width - 24, ctx.measureText(badgeText).width + 24);
@@ -387,16 +385,14 @@
                 <span class="mini-lbl">가로폭 W(mm)</span>
                 <input type="number" value="${wMm}" step="10" min="100" onchange="updateWidth(${i}, this.value)" onclick="event.stopPropagation()" />
               </div>
-              <span class="seg-badge">B방식</span>
             </div>
-            <div class="calc-note">제작: W ${wMm} × ${eff} mm (차감없음)</div>
+            <div class="calc-note">제작: W ${wMm} × ${eff} mm</div>
             <div class="pieces">${chunks.join(' + ')} (합 ${chunks.reduce((a, v) => a + v, 0)}mm)</div>
           </div>
         `;
       }).join('');
 
       summary.innerHTML = `
-        <span><strong>방식:</strong> B방식(차감없음)</span>
         <span><strong>기본단위:</strong> ${unitMm} mm</span>
         <span><strong>단 수:</strong> ${bars.length}개</span>
         <span><strong>총 제작길이:</strong> ${totalEff.toLocaleString()} mm</span>
@@ -427,7 +423,7 @@
     window.savePng = () => {
       const a = document.createElement('a');
       const wTag = bars.map((b, i) => `B${i + 1}-${barWidth(b)}`).join('_');
-      a.download = `trench-split-plan-B-${wTag}.png`;
+      a.download = `trench-split-plan-${wTag}.png`;
       a.href = canvas.toDataURL('image/png');
       a.click();
     };
